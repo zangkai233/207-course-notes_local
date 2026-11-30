@@ -27,19 +27,73 @@ abstract class Item {
   + getCatalogueNumber() : String
 }
 
-' TODO: add boxes for Book and DVD. What differs between them — a whole class,
-'       or just the value of a loan-period field?
+interface Borrowable {
+  + getLoanPeriodDays() : int
+}
 
-' TODO: reference-only items cannot be borrowed at all. Decide how to say that
-'       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
-'       only some items realize?
+abstract class CirculatingItem {
+  - loanPeriodDays : int
+  + getLoanPeriodDays() : int
+}
 
-' TODO: add Member and Librarian. What do they have in common? Add the common
-'       supertype if you think one is warranted.
+class Book {
+  {static} - LOAN_PERIOD_DAYS : int = 21
+}
 
-' TODO: add whatever represents a hold, and connect it to the classes that need
-'       to know about it.
+class DVD {
+  {static} - LOAN_PERIOD_DAYS : int = 7
+}
 
-' TODO: add the arrows between all of your types.
+class ReferenceOnlyItem
+
+class Member {
+  - memberNumber : String
+  - lateFee : BigDecimal
+  + getMemberNumber() : String
+  + borrow(library : Library, item : Borrowable) : Loan
+  + placeHold(library : Library, catalogueNumber : String) : Hold
+  + clearLateFee() : void
+}
+
+class Librarian {
+  + addItem(library : Library, item : Item) : void
+  + waiveLateFee(member : Member) : void
+}
+
+class Library {
+  + logIn(memberNumber : String) : Member
+  + addItem(item : Item) : void
+  + findItem(catalogueNumber : String) : Item
+  + borrow(member : Member, item : Borrowable) : Loan
+  + isOnLoan(item : Borrowable) : boolean
+  + placeHold(member : Member, catalogueNumber : String) : Hold
+}
+
+class Loan {
+  - dueDate : LocalDate
+  - returnedOn : LocalDate [0..1]
+  + isActive() : boolean
+}
+
+class Hold {
+  - placedAt : Instant
+}
+
+Item <|-- CirculatingItem
+Item <|-- ReferenceOnlyItem
+Borrowable <|.. CirculatingItem
+CirculatingItem <|-- Book
+CirculatingItem <|-- DVD
+
+Library "1" --> "0..*" Item : catalogue
+Library "1" --> "0..*" Member : registered members
+Library "1" --> "0..*" Loan : loan records
+Library "1" --> "0..*" Hold : holds
+Loan "0..*" --> "1" Member : borrower
+Loan "0..*" --> "1" Borrowable : loaned item
+Hold "0..*" --> "1" Member : requester
+Hold "0..*" --> "1" Borrowable : requested item
+Librarian ..> Library : adds items
+Librarian ..> Member : waives fees
 
 @enduml
